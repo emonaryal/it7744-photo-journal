@@ -26,4 +26,30 @@
             </a>
         @endauth
     </section>
+
+    <section class="mt-10" aria-labelledby="latest-posts-heading">
+        <div class="mb-5 flex items-center justify-between gap-4">
+            <h2 id="latest-posts-heading" class="text-2xl font-bold">
+                Latest posts
+            </h2>
+
+            <p class="text-slate-600">
+                {{ $posts->total() }} posts
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            @forelse ($posts as $post)
+                <x-post-card :post="$post" />
+            @empty
+                <p class="col-span-full text-slate-600">
+                    No posts have been published yet.
+                </p>
+            @endforelse
+        </div>
+
+        <div class="mt-6">
+            {{ $posts->links() }}
+        </div>
+    </section>
 </x-layout>

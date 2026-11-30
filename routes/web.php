@@ -2,11 +2,11 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PostController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'home')->name('home');
+Route::get('/', [PostController::class, 'index'])->name('home');
 
-// Registration and login are available to visitors.
 Route::middleware('guest')->group(function () {
     Route::view('/register', 'auth.register')->name('register');
 
@@ -20,7 +20,6 @@ Route::middleware('guest')->group(function () {
         ->name('login.store');
 });
 
-// These routes require an authenticated user.
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->name('dashboard');
