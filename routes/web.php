@@ -6,6 +6,13 @@ use App\Http\Controllers\PostController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PostController::class, 'index'])->name('home');
+Route::get('/posts/{post}', [PostController::class, 'show'])
+    ->whereNumber('post')
+    ->name('posts.show');
+
+Route::get('/users/{user}/posts', [DashboardController::class, 'userPosts'])
+    ->whereNumber('user')
+    ->name('posts.user');
 
 Route::middleware('guest')->group(function () {
     Route::view('/register', 'auth.register')->name('register');

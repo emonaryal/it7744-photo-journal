@@ -19,4 +19,13 @@ class PostController extends Controller
             'posts' => $posts,
         ]);
     }
+
+    public function show(Post $post): View
+    {
+        $post->loadMissing('user:id,username');
+
+        return view('posts.show', [
+            'post' => $post,
+        ]);
+    }
 }
