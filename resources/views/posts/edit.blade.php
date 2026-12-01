@@ -10,6 +10,7 @@
         <form
             method="POST"
             action="{{ route('posts.update', $post) }}"
+            enctype="multipart/form-data"
             class="mt-6 space-y-6"
         >
             @csrf
@@ -76,6 +77,74 @@
                 >
                     Cancel
                 </a>
+            </div>
+                        <div>
+                <label for="image" class="block font-medium">
+                    Replacement photo (optional)
+                </label>
+
+                <input
+                    id="image"
+                    name="image"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    aria-describedby="image-help image-error"
+                    aria-invalid="{{ $errors->has('image') ? 'true' : 'false' }}"
+                    class="mt-2 block w-full rounded-lg border border-slate-400 p-3"
+                >
+
+                <p id="image-help" class="mt-2 text-sm text-slate-600">
+                    Leave empty to keep the current photo.
+                    JPEG, PNG or WebP; up to 2 MB and 6000 × 6000 pixels.
+                </p>
+
+                <p id="image-error" class="mt-1 text-sm text-red-700">
+                    @error('image')
+                        {{ $message }}
+                    @enderror
+                </p>
+            </div>
+
+            <div>
+                <label for="filter" class="block font-medium">
+                    Photo filter
+                </label>
+
+                <select
+                    id="filter"
+                    name="filter"
+                    required
+                    aria-describedby="filter-error"
+                    aria-invalid="{{ $errors->has('filter') ? 'true' : 'false' }}"
+                    class="mt-2 w-full rounded-lg border border-slate-400 bg-white px-3 py-2"
+                >
+                    <option
+                        value="none"
+                        @selected(old('filter', $post->filter) === 'none')
+                    >
+                        Original
+                    </option>
+
+                    <option
+                        value="grayscale"
+                        @selected(old('filter', $post->filter) === 'grayscale')
+                    >
+                        Black and white
+                    </option>
+
+                    <option
+                        value="sepia"
+                        @selected(old('filter', $post->filter) === 'sepia')
+                    >
+                        Sepia
+                    </option>
+                </select>
+
+                <p id="filter-error" class="mt-1 text-sm text-red-700">
+                    @error('filter')
+                        {{ $message }}
+                    @enderror
+                </p>
             </div>
         </form>
     </section>

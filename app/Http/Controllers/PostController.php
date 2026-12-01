@@ -81,16 +81,55 @@ class PostController extends Controller
         return view('posts.edit', ['post' => $post]);
     }
 
-    public function update(Request $request, Post $post): RedirectResponse
+        public function update(Request $request, Post $post): RedirectResponse
     {
         Gate::authorize('update', $post);
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'body' => ['required', 'string', 'max:10000'],
+            'image' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:2048',
+                'dimensions:max_width=6000,max_height=6000',
+            ],
+            'filter' => [
+                'required',
+                Rule::in(Post::FILTERS),
+            ],
         ]);
 
-        $post->update($validated);
+        $oldImagePath = $post->image;
+        $newImagePath = null;
+
+        unset($validated['image']);
+
+        if ($request->hasFile('image')) {
+            $newImagePath = $request->file('image')
+                ->store('posts', 'public');
+
+            if ($newImagePath === false) {
+                abort(500, 'The replacement photo could not be stored.');
+            }
+
+            $validated['image'] = $newImagePath;
+        }
+
+        try {
+            $post->update($validated);
+        } catch (\Throwable $exception) {
+            if ($newImagePath !== null) {
+                Storage::disk('public')->delete($newImagePath);
+            }
+
+            throw $exception;
+        }
+
+        if ($newImagePath !== null && $oldImagePath !== null) {
+            Storage::disk('public')->delete($oldImagePath);
+        }
 
         return redirect()
             ->route('posts.show', $post)
@@ -103,7 +142,7 @@ class PostController extends Controller
         return view('posts.delete', ['post' => $post]);
     }
 
-        public function destroy(Post $post): RedirectResponse
+    public function destroy(Post $post): RedirectResponse
     {
         Gate::authorize('delete', $post);
 
