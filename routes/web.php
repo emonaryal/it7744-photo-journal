@@ -33,4 +33,11 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
+
+    Route::get('/posts/create', [PostController::class, 'create'])
+        ->name('posts.create');
+
+    Route::post('/posts', [PostController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('posts.store');
 });
