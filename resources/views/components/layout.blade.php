@@ -9,64 +9,100 @@
 
     <title>{{ $title }} | Photo Journal</title>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite([
+        'resources/css/app.css',
+        'resources/scss/journal.scss',
+        'resources/js/app.js'
+    ])
 </head>
 
 <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+    <a href="#main-content" class="skip-link">Skip to content</a>
+
+    <script id="initial-user" type="application/json">{!! json_encode(auth()->user()?->only('id', 'username', 'email', 'is_admin'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+
     <header class="border-b border-slate-200 bg-white">
         <nav
             class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5"
             aria-label="Main navigation"
+            x-data="navigation"
         >
-            <a href="{{ url('/') }}" class="text-xl font-bold text-teal-700">
+            <a href="{{ route('home') }}" class="text-xl font-bold text-teal-700">
                 Photo Journal
             </a>
 
             <div class="flex flex-wrap items-center gap-4">
-                <a href="{{ url('/') }}" class="hover:underline">
-                    Home
-                </a>
+                <a href="{{ route('home') }}">Home</a>
 
-                @guest
-                    <a href="{{ url('/login') }}" class="hover:underline">
-                        Log in
-                    </a>
+                <div x-cloak x-show="!$store.auth.user" class="flex items-center gap-4">
+                    <a href="{{ route('login') }}">Log in</a>
+                    <a href="{{ route('register') }}" class="button">Register</a>
+                </div>
 
-                    <a
-                        href="{{ url('/register') }}"
-                        class="rounded-lg bg-teal-700 px-4 py-2 text-white hover:bg-teal-800"
+                <div x-cloak x-show="$store.auth.user" class="flex flex-wrap items-center gap-4">
+                    <a href="{{ route('dashboard') }}">Dashboard</a>
+
+                    <div
+                        class="account-menu"
+                        @click.outside="close()"
+                        @keydown.escape.window="close()"
                     >
-                        Register
-                    </a>
-                @endguest
-
-                @auth
-                    <a href="{{ url('/dashboard') }}" class="hover:underline">
-                        Dashboard
-                    </a>
-
-                    <span>{{ auth()->user()->username }}</span>
-
-                    <form action="{{ url('/logout') }}" method="POST">
-                        @csrf
-
-                        <button type="submit" class="hover:underline">
-                            Log out
+                        <button
+                            type="button"
+                            @click="toggle()"
+                            :aria-expanded="open"
+                            aria-controls="account-menu-items"
+                            class="link"
+                        >
+                            <span x-text="$store.auth.user?.username || 'Account'"></span>
                         </button>
-                    </form>
 
-                                    @if (auth()->user()->is_admin)
-                    <a href="{{ route('admin.dashboard') }}">
-                        Administration
-                    </a>
-                @endif
-                @endauth
+                        <div
+                            id="account-menu-items"
+                            class="menu-items"
+                            x-show="open"
+                            x-cloak
+                        >
+                            <a href="{{ route('profile.edit') }}">Edit profile</a>
+
+                            <a
+                                href="{{ route('admin.dashboard') }}"
+                                x-show="$store.auth.user?.is_admin"
+                            >
+                                Administration
+                            </a>
+
+                            <form
+                                method="POST"
+                                action="{{ route('logout') }}"
+                                x-data="clientForm"
+                                @submit="submit($event)"
+                            >
+                                @csrf
+                                <button type="submit" :disabled="busy">Log out</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
             </div>
         </nav>
+
+        <noscript>
+            <p class="mx-auto max-w-6xl px-4 pb-4">
+                JavaScript enables the live galleries.
+                <a class="link" href="{{ route('dashboard') }}">Dashboard</a>
+                <a class="link" href="{{ route('login') }}">Log in</a>
+            </p>
+        </noscript>
     </header>
 
-    <main class="mx-auto max-w-6xl px-4 py-10">
-        @if (session('success'))
+    <main id="main-content" class="mx-auto max-w-6xl px-4 py-10" x-data>
+        <div x-cloak x-show="$store.auth.error" class="error-list mb-6" role="alert">
+            <span x-text="$store.auth.error"></span>
+            <a href="{{ route('login') }}" class="link">Log in</a>
+        </div>
+
+        @if(session('success'))
             <div
                 role="status"
                 class="mb-6 rounded-lg border border-green-300 bg-green-50 p-4 text-green-800"
@@ -75,21 +111,23 @@
             </div>
         @endif
 
-        @error('registration')
-            <div
-                role="alert"
-                class="mb-6 rounded-lg border border-red-300 bg-red-50 p-4 text-red-800"
-            >
-                {{ $message }}
+        @if($errors->any())
+            <div role="alert" class="error-list mb-6">
+                <p class="font-bold">Please check the following:</p>
+                <ul class="list-disc pl-5">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
             </div>
-        @enderror
+        @endif
 
         {{ $slot }}
     </main>
 
     <footer class="border-t border-slate-200 bg-white">
         <p class="mx-auto max-w-6xl px-4 py-5 text-sm text-slate-600">
-            Photo Journal
+            Photo Journal · Emon Aryal · IT7744
         </p>
     </footer>
 </body>

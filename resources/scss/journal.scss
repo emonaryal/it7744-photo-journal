@@ -1,0 +1,151 @@
+$teal: #0f766e;
+$border: #cbd5e1;
+
+[x-cloak] {
+    display: none !important;
+}
+
+:focus-visible {
+    outline: 3px solid $teal;
+    outline-offset: 3px;
+}
+
+body {
+    overflow-wrap: anywhere;
+}
+
+.journal-form {
+    display: grid;
+    gap: 1.25rem;
+
+    label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: .4rem;
+    }
+
+    input:not([type='checkbox']):not([type='hidden']),
+    textarea,
+    select {
+        width: 100%;
+        border: 1px solid $border;
+        border-radius: .5rem;
+        padding: .7rem;
+    }
+
+    .help {
+        color: #475569;
+        font-size: .9rem;
+        margin-top: .4rem;
+    }
+}
+
+.panel {
+    border: 1px solid #e2e8f0;
+    background: white;
+    border-radius: .75rem;
+    padding: 1.5rem;
+}
+
+.button {
+    display: inline-block;
+    background: $teal;
+    color: white;
+    border-radius: .5rem;
+    padding: .75rem 1.25rem;
+    font-weight: 600;
+}
+
+.button-danger {
+    background: #b91c1c;
+}
+
+.button:disabled {
+    opacity: .55;
+    cursor: wait;
+}
+
+.link {
+    color: $teal;
+    text-decoration: underline;
+}
+
+.photo-original {
+    filter: none;
+}
+
+.photo-grayscale {
+    filter: grayscale(1);
+}
+
+.photo-sepia {
+    filter: sepia(1);
+}
+
+.gallery-photo {
+    width: 100%;
+    height: 15rem;
+    object-fit: cover;
+    border-radius: .5rem;
+}
+
+.full-photo {
+    width: 100%;
+    max-height: 36rem;
+    object-fit: contain;
+    border-radius: .5rem;
+}
+
+.error-list {
+    border: 1px solid #fca5a5;
+    background: #fef2f2;
+    color: #991b1b;
+    padding: 1rem;
+    border-radius: .5rem;
+}
+
+.skip-link {
+    position: absolute;
+    left: -999rem;
+}
+
+.skip-link:focus {
+    left: 1rem;
+    top: 1rem;
+    z-index: 50;
+    background: white;
+    padding: .75rem;
+}
+
+.account-menu {
+    position: relative;
+
+    .menu-items {
+        position: absolute;
+        right: 0;
+        top: 100%;
+        z-index: 20;
+        min-width: 12rem;
+        background: white;
+        border: 1px solid $border;
+        border-radius: .5rem;
+        padding: .75rem;
+
+        a,
+        button {
+            display: block;
+            width: 100%;
+            padding: .5rem;
+            text-align: left;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition: none !important;
+    }
+}

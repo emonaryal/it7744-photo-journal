@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use Closure;
+use App\Support\InputRules;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,54 +16,35 @@ class AuthController extends Controller
 {
     public function register(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'username' => [
-                'bail',
-                'required',
-                'string',
-                'min:3',
-                'max:50',
-                'regex:/\A[a-z0-9_]+\z/',
-                'unique:users,username',
-            ],
-            'email' => [
-                'bail',
-                'required',
-                'string',
-                'email',
-                'max:254',
-                'unique:users,email',
-            ],
-            'password' => [
-                'bail',
-                'required',
-                'string',
-                'min:8',
-                'confirmed',
-                function (string $attribute, mixed $value, Closure $fail): void {
-                    if (strlen($value) > 72) {
-                        $fail('The password must not exceed 72 bytes.');
-                    }
-                },
-            ],
+        $request->merge([
+            'username' => is_string($request->username)
+                ? Str::lower(trim($request->username))
+                : $request->username,
+            'email' => is_string($request->email)
+                ? Str::lower(trim($request->email))
+                : $request->email,
+        ]);
+
+        $validated = $request->validate(InputRules::identity() + [
+            'password' => InputRules::password(),
+            'is_admin' => ['prohibited'],
         ]);
 
         try {
             User::create([
                 'name' => $validated['username'],
                 'username' => $validated['username'],
-                'email' => Str::lower($validated['email']),
-
-                // The User model hashes the password.
+                'email' => $validated['email'],
                 'password' => $validated['password'],
             ]);
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages([
-                'registration' => 'That username or email is already registered.',
+                'registration' =>
+                    'That username or email is already registered.',
             ]);
         }
 
-        return redirect()->route('login')->with(
+        return to_route('login')->with(
             'success',
             'Your account was created successfully. Please log in.'
         );
@@ -84,39 +65,31 @@ class AuthController extends Controller
         }
 
         $login = Str::lower(trim($validated['login']));
+        $key = 'login:'.hash('sha256', $login.'|'.$request->ip());
 
-        // Limit failed attempts for this login and IP address.
-        $rateLimitKey = 'login:'.hash(
-            'sha256',
-            $login.'|'.$request->ip()
-        );
-
-        if (RateLimiter::tooManyAttempts($rateLimitKey, 5)) {
-            $seconds = RateLimiter::availableIn($rateLimitKey);
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            $seconds = RateLimiter::availableIn($key);
 
             throw ValidationException::withMessages([
-                'login' => "Too many attempts. Try again in {$seconds} seconds.",
+                'login' =>
+                    "Too many attempts. Try again in {$seconds} seconds.",
             ]);
         }
 
-        $loginField = str_contains($login, '@') ? 'email' : 'username';
+        $field = str_contains($login, '@') ? 'email' : 'username';
 
-        $credentials = [
-            $loginField => $login,
+        if (! Auth::attempt([
+            $field => $login,
             'password' => $validated['password'],
-        ];
-
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
-            RateLimiter::increment($rateLimitKey, 60);
+        ], $request->boolean('remember'))) {
+            RateLimiter::increment($key, 60);
 
             throw ValidationException::withMessages([
                 'login' => 'The login details are incorrect.',
             ]);
         }
 
-        RateLimiter::clear($rateLimitKey);
-
-        // Renew the session after successful authentication.
+        RateLimiter::clear($key);
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'))->with(
@@ -127,12 +100,14 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
+        $request->user()?->tokens()->delete();
+
         Auth::logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home')->with(
+        return to_route('home')->with(
             'success',
             'You have been logged out.'
         );

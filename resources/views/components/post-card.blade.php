@@ -1,32 +1,20 @@
 @props(['post', 'full' => false])
 
-<article class="rounded-xl border border-slate-200 bg-white p-6">
-        @if ($post->image)
+<article class="panel">
+    @if($post->image)
         <img
-            src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($post->image) }}"
+            src="{{ Storage::disk('public')->url($post->image) }}"
             alt="{{ $post->title }}"
             loading="lazy"
-            @class([
-                'mb-4 w-full rounded-lg',
-                'max-h-[36rem] object-contain' => $full,
-                'h-56 object-cover' => ! $full,
-                'grayscale' => $post->filter === 'grayscale',
-                'sepia' => $post->filter === 'sepia',
-            ])
+            class="{{ $full ? 'full-photo' : 'gallery-photo' }} mb-4 {{ ['none' => 'photo-original', 'grayscale' => 'photo-grayscale', 'sepia' => 'photo-sepia'][$post->filter] ?? 'photo-original' }}"
         >
     @endif
-    @if ($full)
-        <h1 class="break-words text-2xl font-bold">
-            {{ $post->title }}
-        </h1>
+
+    @if($full)
+        <h1 class="break-words text-2xl font-bold">{{ $post->title }}</h1>
     @else
         <h3 class="text-lg font-bold">
-            <a
-                href="{{ route('posts.show', $post) }}"
-                class="hover:text-teal-700 hover:underline"
-            >
-                {{ $post->title }}
-            </a>
+            <a href="{{ route('posts.show', $post) }}">{{ $post->title }}</a>
         </h3>
     @endif
 
@@ -36,15 +24,12 @@
             {{ $post->created_at->diffForHumans() }}
         </time>
         by
-        <a
-            href="{{ route('posts.user', $post->user) }}"
-            class="text-teal-700 underline"
-        >
+        <a class="link" href="{{ route('posts.user', $post->user) }}">
             {{ $post->user->username }}
         </a>
     </p>
 
-    @if ($full)
+    @if($full)
         <p class="mt-4 whitespace-pre-line text-slate-700">{{ $post->body }}</p>
     @else
         <p class="mt-4 text-slate-700">
@@ -54,7 +39,7 @@
         <a
             href="{{ route('posts.show', $post) }}"
             aria-label="Read more: {{ $post->title }}"
-            class="mt-4 inline-block font-medium text-teal-700 underline"
+            class="link mt-4 inline-block"
         >
             Read more
         </a>

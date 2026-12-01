@@ -16,9 +16,15 @@
 /public/build
 /public/hot
 /public/storage
+/public/e2e-storage
 /storage/*.key
 /storage/pail
 /vendor
+/coverage
+/playwright-report
+/test-results
+/tests/fixtures/views
+/apply-complete-code.ps1
 Homestead.json
 Homestead.yaml
 Thumbs.db
