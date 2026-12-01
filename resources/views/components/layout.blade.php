@@ -54,6 +54,12 @@
                             Log out
                         </button>
                     </form>
+
+                                    @if (auth()->user()->is_admin)
+                    <a href="{{ route('admin.dashboard') }}">
+                        Administration
+                    </a>
+                @endif
                 @endauth
             </div>
         </nav>
