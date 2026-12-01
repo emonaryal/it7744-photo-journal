@@ -7,6 +7,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class PostController extends Controller
 {
@@ -38,13 +40,38 @@ class PostController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'body' => ['required', 'string', 'max:10000'],
+            'image' => [
+                'required',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:2048',
+                'dimensions:max_width=6000,max_height=6000',
+            ],
+            'filter' => [
+                'required',
+                Rule::in(Post::FILTERS),
+            ],
         ]);
 
-        $post = $request->user()->posts()->create($validated);
+        $imagePath = $request->file('image')->store('posts', 'public');
+
+        if ($imagePath === false) {
+            abort(500, 'The photo could not be stored.');
+        }
+
+        $validated['image'] = $imagePath;
+
+        try {
+            $post = $request->user()->posts()->create($validated);
+        } catch (\Throwable $exception) {
+            Storage::disk('public')->delete($imagePath);
+
+            throw $exception;
+        }
 
         return redirect()
             ->route('posts.show', $post)
-            ->with('success', 'Your post was published successfully.');
+            ->with('success', 'Your photo post was published successfully.');
     }
 
     public function edit(Post $post): View
@@ -69,18 +96,24 @@ class PostController extends Controller
             ->route('posts.show', $post)
             ->with('success', 'Your post was updated successfully.');
     }
-        public function confirmDelete(Post $post): View
+    public function confirmDelete(Post $post): View
     {
         Gate::authorize('delete', $post);
 
         return view('posts.delete', ['post' => $post]);
     }
 
-    public function destroy(Post $post): RedirectResponse
+        public function destroy(Post $post): RedirectResponse
     {
         Gate::authorize('delete', $post);
 
+        $imagePath = $post->image;
+
         $post->delete();
+
+        if ($imagePath !== null) {
+            Storage::disk('public')->delete($imagePath);
+        }
 
         return redirect()
             ->route('dashboard')

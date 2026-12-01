@@ -1,6 +1,20 @@
 @props(['post', 'full' => false])
 
 <article class="rounded-xl border border-slate-200 bg-white p-6">
+        @if ($post->image)
+        <img
+            src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($post->image) }}"
+            alt="{{ $post->title }}"
+            loading="lazy"
+            @class([
+                'mb-4 w-full rounded-lg',
+                'max-h-[36rem] object-contain' => $full,
+                'h-56 object-cover' => ! $full,
+                'grayscale' => $post->filter === 'grayscale',
+                'sepia' => $post->filter === 'sepia',
+            ])
+        >
+    @endif
     @if ($full)
         <h1 class="break-words text-2xl font-bold">
             {{ $post->title }}
