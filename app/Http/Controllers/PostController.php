@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Post;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class PostController extends Controller
@@ -44,5 +45,45 @@ class PostController extends Controller
         return redirect()
             ->route('posts.show', $post)
             ->with('success', 'Your post was published successfully.');
+    }
+
+    public function edit(Post $post): View
+    {
+        Gate::authorize('update', $post);
+
+        return view('posts.edit', ['post' => $post]);
+    }
+
+    public function update(Request $request, Post $post): RedirectResponse
+    {
+        Gate::authorize('update', $post);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'body' => ['required', 'string', 'max:10000'],
+        ]);
+
+        $post->update($validated);
+
+        return redirect()
+            ->route('posts.show', $post)
+            ->with('success', 'Your post was updated successfully.');
+    }
+        public function confirmDelete(Post $post): View
+    {
+        Gate::authorize('delete', $post);
+
+        return view('posts.delete', ['post' => $post]);
+    }
+
+    public function destroy(Post $post): RedirectResponse
+    {
+        Gate::authorize('delete', $post);
+
+        $post->delete();
+
+        return redirect()
+            ->route('dashboard')
+            ->with('success', 'The post was deleted successfully.');
     }
 }
